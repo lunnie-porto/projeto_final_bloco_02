@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.generation.projeto_final_bloco_02.model.Produto;
+import com.generation.projeto_final_bloco_02.repository.CategoriaRepository;
 import com.generation.projeto_final_bloco_02.repository.ProdutoRepository;
 
 import jakarta.validation.Valid;
@@ -28,9 +29,12 @@ import jakarta.validation.Valid;
 @CrossOrigin(origins = "*", allowedHeaders = "*")
 public class ProdutoController {
 
-    @Autowired
+	@Autowired
     private ProdutoRepository produtoRepository;
 
+    @Autowired
+    private CategoriaRepository categoriaRepository;
+    
     // 1. Consultar todos os Produtos
     @GetMapping
     public ResponseEntity<List<Produto>> getAll() {
@@ -51,23 +55,34 @@ public class ProdutoController {
         return ResponseEntity.ok(produtoRepository.findAllByNomeContainingIgnoreCase(nome));
     }
 
- // 4. Cadastrar Produto
+ // // 4. Cadastrar Produto
     @PostMapping
     public ResponseEntity<Produto> post(@Valid @RequestBody Produto produto) {
-        if (produto.getCategoria() != null && produto.getCategoria().getId() != null) {
+        if (categoriaRepository.existsById(produto.getCategoria().getId())) {
+            
+            produto.setId(null); // Limpa o ID para garantir que o Spring faz um INSERT novo
+            
             return ResponseEntity.status(HttpStatus.CREATED)
                     .body(produtoRepository.save(produto));
         }
-        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Categoria não especificada!");
+        
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Categoria não existe!", null);
     }
-
- // 5. Atualizar Produto (Atualizado)
+    
+ // 5. Atualizar Produto
     @PutMapping
     public ResponseEntity<Produto> put(@Valid @RequestBody Produto produto) {
-        return produtoRepository.findById(produto.getId())
-                .map(resposta -> ResponseEntity.status(HttpStatus.OK)
-                        .body(produtoRepository.save(produto)))
-                .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND).build());
+        if (produtoRepository.existsById(produto.getId())) {
+            
+            if (categoriaRepository.existsById(produto.getCategoria().getId())) {
+                return ResponseEntity.status(HttpStatus.OK)
+                        .body(produtoRepository.save(produto));
+            }
+            
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Categoria não existe!", null);
+        }
+        
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
     }
 
     // 6. Deletar Produto
