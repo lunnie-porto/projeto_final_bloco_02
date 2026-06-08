@@ -60,7 +60,7 @@ public class ProdutoController {
     public ResponseEntity<Produto> post(@Valid @RequestBody Produto produto) {
         if (categoriaRepository.existsById(produto.getCategoria().getId())) {
             
-            produto.setId(null); // Limpa o ID para garantir que o Spring faz um INSERT novo
+            produto.setId(null);
             
             return ResponseEntity.status(HttpStatus.CREATED)
                     .body(produtoRepository.save(produto));
